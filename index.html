@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="id"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Petualangan Nada – MPI Seni Musik Kelas VI</title>
+<style>
+:root{--b1:#e0f2fe;--b2:#fef9c3;--card:#fff;--tx:#1e293b;--mut:#64748b;--pri:#2563eb;--ok:#16a34a;--no:#dc2626;--line:#cbd5e1;--okb:#dcfce7;--nob:#fee2e2;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--b1:#0f172a;--b2:#1e1b4b;--card:#1e293b;--tx:#f1f5f9;--mut:#94a3b8;--pri:#60a5fa;--line:#475569;--okb:#14532d;--nob:#7f1d1d}}
+:root[data-theme="dark"]{--b1:#0f172a;--b2:#1e1b4b;--card:#1e293b;--tx:#f1f5f9;--mut:#94a3b8;--pri:#60a5fa;--line:#475569;--okb:#14532d;--nob:#7f1d1d}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;font-family:"Nunito","Segoe UI",system-ui,sans-serif;color:var(--tx);background:linear-gradient(160deg,var(--b1),var(--b2))}
+#deco{position:fixed;inset:0;z-index:-1;pointer-events:none;font-size:42px;opacity:.55}
+#deco span{position:absolute}
+#app{max-width:560px;margin:0 auto;padding:14px;position:relative}
+.card{background:var(--card);border-radius:20px;padding:18px;box-shadow:0 6px 20px rgba(0,0,0,.12);margin-bottom:12px}
+.hud{display:flex;gap:8px;align-items:center;justify-content:space-between;background:var(--card);border-radius:16px;padding:8px 12px;margin-bottom:12px;font-weight:800;box-shadow:0 3px 10px rgba(0,0,0,.1);flex-wrap:wrap}
+.hud button{border:0;background:none;font-size:20px;cursor:pointer}
+h1{margin:4px 0 8px;font-size:26px;text-align:center}
+.mut{color:var(--mut);font-size:14px}
+.q{font-size:19px;line-height:1.7;margin:10px 0}
+.op,.go,.st{display:block;width:100%;text-align:left;font:inherit;font-size:17px;padding:12px 14px;margin:8px 0;border-radius:14px;border:2px solid var(--line);background:var(--card);color:var(--tx);cursor:pointer}
+.op.sel{border-color:var(--pri);background:rgba(37,99,235,.12)}
+.op.ok,.tg.ok{border-color:var(--ok);background:var(--okb)}
+.op.no,.tg.no{border-color:var(--no);background:var(--nob)}
+.go{background:var(--pri);color:#fff;border-color:var(--pri);text-align:center;font-weight:800}
+.row{display:flex;gap:6px;align-items:center;justify-content:space-between;padding:8px 0;border-bottom:1px dashed var(--line)}
+.row span{flex:1;font-size:16px;line-height:1.6}
+.tg{font:inherit;padding:8px 10px;border-radius:10px;border:2px solid var(--line);background:var(--card);color:var(--tx);cursor:pointer}
+.tg.sel{border-color:var(--pri);background:rgba(37,99,235,.15)}
+.fb{padding:12px;border-radius:14px;margin:10px 0;line-height:1.6}.okb{background:var(--okb)}.nob{background:var(--nob)}
+.bar{height:8px;background:var(--line);border-radius:9px;overflow:hidden}.bar i{display:block;height:100%;background:var(--pri)}
+.st.lock{opacity:.5;cursor:not-allowed}.st.act{border-color:var(--pri);animation:pg 2s infinite}
+@keyframes pg{50%{box-shadow:0 0 14px var(--pri)}}
+.av{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:10px 0}
+.av button{font-size:34px;padding:8px;border-radius:14px;border:2px solid var(--line);background:var(--card);cursor:pointer}
+.av button.sel{border-color:var(--pri);background:rgba(37,99,235,.15)}
+input{width:100%;font:inherit;font-size:18px;padding:12px;border-radius:12px;border:2px solid var(--line);background:var(--card);color:var(--tx)}
+.f{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;line-height:1.1;margin:0 2px;font-size:.9em}
+.f b{border-bottom:2px solid currentColor;padding:0 3px}.f i{font-style:normal;padding:0 3px}
+.big{font-size:64px;text-align:center}
+</style></head>
+<body>
+<div id="deco"><span style="left:4%;top:8%">☁️</span><span style="right:5%;top:20%">🎈</span><span style="left:3%;bottom:10%">🎵</span><span style="right:4%;bottom:6%">🥁</span></div>
+<div id="app"></div>
+<script>
+const app=document.getElementById("app");
+function ld(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}}
+function sv(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
+let P={name:ld("mpis_name",""),av:ld("mpis_av","🦊"),poin:ld("mpis_poin",0),bd:ld("mpis_bd",[])},lives=3,cur=null,qi=0,st={},mute=false,ac,last=-1;
+const F=s=>s.replace(/(\d*)\{(\d+)\|(\d+)\}/g,(m,w,n,d)=>(w?w:"")+'<span class="f"><b>'+n+'</b><i>'+d+'</i></span>');
+function tone(f,d,t){if(mute)return;try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();const o=ac.createOscillator(),g=ac.createGain(),n=ac.currentTime;o.type=t||"sine";o.frequency.value=f;g.gain.setValueAtTime(.3,n);g.gain.exponentialRampToValueAtTime(.0001,n+d);o.connect(g);g.connect(ac.destination);o.start(n);o.stop(n+d)}catch(e){}}
+const win=()=>{tone(660,.15);setTimeout(()=>tone(880,.25),130)},lose=()=>tone(200,.35,"triangle");
+const rnd=a=>{let i;do{i=Math.floor(Math.random()*a.length)}while(i===last&&a.length>1);last=i;return a[i]};
+const praise=()=>rnd(["Hebat, "+P.name+"! ","Mantap, "+P.name+"! ","Tepat sekali, "+P.name+"! ","Keren, "+P.name+"! "]);
+const fail=()=>rnd(["Belum tepat, "+P.name+", tapi kamu pasti bisa! ","Hampir, "+P.name+"! Yuk pelajari penjelasannya. ","Tidak apa-apa, "+P.name+", penjelajah hebat belajar dari salah. "]);
+const S=[
+{icon:"🥁",title:"Pos 1: Hutan Bunyi",sub:"Perkusi tubuh & snare drum",qs:[
+{t:"pg",q:"Menghasilkan irama dengan menepuk paha dan dada tanpa alat musik disebut …",o:["orkestra","perkusi tubuh","paduan suara","akapela"],a:1,e:"Perkusi tubuh adalah memainkan irama dengan anggota tubuh sebagai sumber bunyi."},
+{t:"mc",q:"Pilih semua gerakan yang termasuk teknik perkusi tubuh!",o:["Menepuk paha","Meniup seruling","Menjentikkan jari","Memukul kentongan"],a:[0,2],e:"Seruling dan kentongan adalah alat musik, bukan anggota tubuh."},
+{t:"pg",q:"Sari ingin menghasilkan bunyi berat dan rendah seperti bedug. Gerakan yang paling tepat adalah …",o:["menjentikkan jari","menepuk dahi dengan ujung jari","menghentakkan kaki ke lantai","menggosok kedua telapak tangan"],a:2,e:"Hentakan kaki menghasilkan bunyi rendah seperti bedug."},
+{t:"pg",q:"Alat musik melodis berbeda dari alat musik ritmis karena alat musik melodis berfungsi …",o:["menjaga ketukan saja","memainkan rangkaian nada lagu","hanya dimainkan dengan ditiup","selalu berukuran besar"],a:1,e:"Melodis memainkan rangkaian nada (melodi); ritmis mengatur ketukan atau irama."},
+{t:"is",q:"Snare drum dimainkan dengan cara … membran atasnya menggunakan stik.",a:["dipukul","memukul","pukul"],e:"Jawaban: dipukul."}]},
+{icon:"🎹",title:"Pos 2: Bukit Unsur Musik",sub:"Alat musik, tempo, melodi, harmoni",qs:[
+{t:"mc",q:"Pilih semua alat musik yang berfungsi memainkan melodi!",o:["Pianika","Tifa","Seruling","Marakas"],a:[0,2],e:"Tifa dan marakas adalah alat musik ritmis."},
+{t:"pg",q:"Marakas, kastanyet, dan tamborin termasuk alat musik ritmis karena …",o:["memainkan tangga nada lengkap","berfungsi mengatur ketukan atau irama","hanya dimainkan dengan digesek","selalu dimainkan sendirian"],a:1,e:"Alat musik ritmis berfungsi mengatur irama, bukan memainkan melodi."},
+{t:"pg",q:"Pak Guru meminta lagu dinyanyikan lebih lambat agar terkesan tenang. Unsur musik yang diubah adalah …",o:["harmoni","tempo","melodi","birama"],a:1,e:"Tempo adalah cepat atau lambatnya ketukan lagu."},
+{t:"pg",q:"Dina memainkan rangkaian nada indah pada pianika yang menjadi inti lagu. Unsur musik tersebut adalah …",o:["irama","tempo","melodi","dinamika"],a:2,e:"Rangkaian nada yang menjadi inti lagu disebut melodi."},
+{t:"is",q:"Gabungan tiga nada atau lebih yang dibunyikan bersamaan sehingga terdengar selaras disebut …",a:["harmoni","akor","kord","chord"],e:"Jawaban: harmoni (akor)."}]},
+{icon:"🎻",title:"Pos 3: Pulau Ensambel",sub:"Jenis & contoh ensambel",qs:[
+{t:"pg",q:"Bermain musik bersama-sama oleh beberapa pemain dengan alat musik tertentu disebut …",o:["solo","ensambel","resital","dirigen"],a:1,e:"Ensambel adalah penyajian musik bersama-sama."},
+{t:"pg",q:"Ensambel kecil yang beranggotakan tiga orang pemain disebut …",o:["duet","trio","kuartet","kuintet"],a:1,e:"Duet 2, trio 3, kuartet 4, kuintet 5 pemain."},
+{t:"is",q:"Kelompok ensambel musik yang beranggotakan enam orang pemain disebut …",a:["sekstet","sextet"],e:"Jawaban: sekstet (6 pemain)."},
+{t:"pg",q:"Kelompok musik yang terdiri atas satu pemain biola, satu viola, dan satu celo disebut …",o:["duet gesek","trio gesek","kuartet gesek","kuintet gesek"],a:1,e:"Tiga pemain alat musik gesek disebut trio gesek."},
+{t:"mc",q:"Pilih semua contoh ensambel kecil!",o:["Trio piano","Orkestra","Duet gitar","Marching band"],a:[0,2],e:"Orkestra dan marching band adalah ensambel besar."}]},
+{icon:"🏆",title:"Pos 4: Istana Peran",sub:"Peran pemain & rangkuman",qs:[
+{t:"pg",q:"Seorang konduktor pada orkestra bertugas …",o:["menjual karcis pertunjukan","memainkan semua alat musik","menciptakan lagu di atas panggung","mengatur tempo dan menjaga kekompakan pemain"],a:3,e:"Konduktor memberi aba-aba tempo dan dinamika agar pemain kompak."},
+{t:"is",q:"Penyanyi yang menyanyikan bagian tertentu secara tunggal dalam paduan suara disebut penyanyi …",a:["solois","solo"],e:"Jawaban: solois (solo)."},
+{t:"is",q:"Drum major pada marching band memberi aba-aba dengan tongkat khusus bernama …",a:["mace","tongkat mace"],e:"Jawaban: mace."},
+{t:"mc",q:"Kemampuan wajib bagi pemain ensambel adalah …",o:["Menguasai teknik alat musiknya","Saling mendengarkan dan bekerja sama","Menjual tiket penonton","Menciptakan semua lagu sendiri"],a:[0,1],e:"Pemain ensambel harus terampil dan kompak."},
+{t:"pg",q:"Ciri khas marching band yang tidak ada pada orkestra di gedung konser adalah …",o:["menggunakan alat musik tiup","dipimpin seorang pemimpin","tampil sambil berjalan membentuk formasi","dimainkan banyak pemain"],a:2,e:"Marching band tampil sambil berbaris dan membentuk formasi."},
+{t:"pg",q:"Contoh ensambel musik tradisional Indonesia adalah …",o:["orkestra","kolintang","kuartet gesek","marching band"],a:1,e:"Kolintang berasal dari Minahasa; gamelan juga ensambel tradisional."},
+{t:"mc",q:"Grup musik Rani sering tidak kompak: perkusi tubuh terlalu keras sehingga keyboard tak terdengar, dan tempo berubah-ubah. Solusi yang tepat …",o:["Mengecilkan volume perkusi tubuh","Berlatih dengan ketukan (tempo) yang sama","Setiap pemain memilih tempo sendiri","Menambah keras semua alat"],a:[0,1],e:"Seimbangkan volume dan jaga tempo bersama agar kompak."}]}];
+const hud=()=>'<div class="hud"><span>'+P.av+" "+P.name+'</span><span>'+"❤️".repeat(Math.max(lives,0))+'</span><span>🏆 '+P.poin+'</span><button onclick="mt()" aria-label="Suara">'+(mute?"🔇":"🔊")+'</button></div>';
+function mt(){mute=!mute;cur&&st.sel!==undefined?rq():menu()}
+const AV=["🦊","🐼","🦁","🐸","🐯","🐧","🦄","🐙"];
+function intro(){app.innerHTML='<div class="card"><div class="big">🎵</div><h1>Petualangan Nada</h1><p class="mut" style="text-align:center">Bunyi, alat musik, dan ensambel untuk Kelas VI. Selesaikan 4 pos untuk jadi Penjelajah Nada!</p><input id="nm" maxlength="14" placeholder="Tulis namamu…" value="'+P.name+'"><div class="av">'+AV.map(a=>'<button class="'+(a==P.av?"sel":"")+'" onclick="P.av=\''+a+'\';sv(\'mpis_av\',P.av);intro2()">'+a+'</button>').join("")+'</div><button class="go" onclick="go()">Mulai Petualangan ➜</button></div>'}
+function intro2(){const v=document.getElementById("nm").value;P.name=v;intro()}
+function go(){const v=document.getElementById("nm").value.trim();if(!v){document.getElementById("nm").focus();return}P.name=v;sv("mpis_name",v);menu()}
+function menu(){cur=null;let h=hud()+'<div class="card"><h1>Peta Petualangan</h1><p class="mut" style="text-align:center">Selesaikan pos secara berurutan. Nyawa ❤️ ada 3 di tiap pos.</p></div>';
+S.forEach((s,i)=>{const open=i==0||P.bd.includes(i-1),done=P.bd.includes(i);h+='<button class="st '+(open?(done?"":"act"):"lock")+'" '+(open?'onclick="start('+i+')"':"disabled")+'>'+(open?s.icon:"🔒")+" <b>"+s.title+"</b>"+(done?" ✅ CLEAR!":"")+'<br><span class="mut">'+s.sub+" · "+s.qs.length+" soal</span></button>"});
+if(P.bd.length==S.length)h+='<div class="card big">🎉<div style="font-size:20px">Selamat, '+P.name+'! Kamu Penjelajah Nada sejati!</div></div>';
+h+='<button class="op" onclick="intro()">✏️ Ganti nama/avatar (progres tetap aman)</button>';app.innerHTML=h}
+const nst=()=>{const q=cur.qs[qi];return{sel:q.t=="pg"?null:q.t=="is"?"":q.t=="mc"?[]:Array(q.o.length).fill(null),done:false,ok:false}};
+function start(i){cur=S[i];cur.id=i;qi=0;lives=3;st=nst();rq()}
+const cl=(s,c)=>st.done?(c?"ok":(s?"no":"")):(s?"sel":"");
+function rq(){const q=cur.qs[qi];let h=hud()+'<div class="card"><div class="mut">'+cur.icon+" "+cur.title+" · Soal "+(qi+1)+"/"+cur.qs.length+'</div><div class="bar"><i style="width:'+(qi/cur.qs.length*100)+'%"></i></div><p class="q">'+F(q.q)+"</p>";
+if(q.t=="pg")q.o.forEach((o,i)=>h+='<button class="op '+cl(st.sel===i,q.a===i)+'" onclick="pg('+i+')">'+"ABCD"[i]+". "+F(o)+"</button>");
+if(q.t=="is")h+='<input id="is" '+(st.done?"disabled ":"")+'value="'+st.sel+'" oninput="st.sel=this.value" placeholder="Ketik jawabanmu…" onkeydown="if(event.key==\'Enter\')chk()">';
+if(q.t=="mc"){q.o.forEach((o,i)=>h+='<button class="op '+cl(st.sel.includes(i),q.a.includes(i))+'" onclick="mc('+i+')">'+(st.sel.includes(i)?"☑":"☐")+" "+F(o)+"</button>");}
+if(q.t=="tf")q.o.forEach((o,r)=>{h+='<div class="row"><span>'+F(o)+"</span>";["Benar","Salah"].forEach((l,v)=>h+='<button class="tg '+cl(st.sel[r]===v,q.a[r]===v)+'" onclick="tf('+r+","+v+')">'+l+"</button>");h+="</div>"});
+if(!st.done&&q.t!="pg")h+='<button class="go" onclick="chk()">Periksa jawaban</button>';
+if(st.done)h+='<div class="fb '+(st.ok?"okb":"nob")+'">'+(st.ok?praise()+"+100 poin. ":fail())+"<br>"+F(q.e)+'</div><button class="go" onclick="nx()">Lanjut ➜</button>';
+app.innerHTML=h+"</div>"}
+function pg(i){if(st.done)return;st.sel=i;chk()}
+function mc(i){if(st.done)return;const k=st.sel.indexOf(i);k<0?st.sel.push(i):st.sel.splice(k,1);rq()}
+function tf(r,v){if(st.done)return;st.sel[r]=v;rq()}
+function chk(){const q=cur.qs[qi];let ok;
+if(q.t=="pg")ok=st.sel===q.a;
+else if(q.t=="mc"){if(!st.sel.length)return;ok=st.sel.length==q.a.length&&q.a.every(x=>st.sel.includes(x))}
+else if(q.t=="is"){const v=st.sel.trim().toLowerCase();if(!v)return;ok=q.a.includes(v)}
+else{if(st.sel.includes(null))return;ok=q.a.every((x,i)=>st.sel[i]===x)}
+st.done=true;st.ok=ok;if(ok){P.poin+=100;sv("mpis_poin",P.poin);win()}else{lives--;lose()}rq()}
+function nx(){if(lives<=0)return over();if(qi+1>=cur.qs.length)return fin();qi++;st=nst();rq()}
+function fin(){if(!P.bd.includes(cur.id)){P.bd.push(cur.id);sv("mpis_bd",P.bd)}P.poin+=200;sv("mpis_poin",P.poin);win();
+const n=cur.id+1<S.length;app.innerHTML=hud()+'<div class="card"><div class="big">🌟</div><h1>Pos selesai!</h1><p style="text-align:center;font-size:18px">'+P.name+", kamu menyelesaikan <b>"+cur.title+"</b> dan mendapat bonus +200 poin!</p>"+(n?'<button class="go" onclick="start('+(cur.id+1)+')">Pos berikutnya ➜</button>':"")+'<button class="op" onclick="menu()">🗺️ Kembali ke peta</button></div>'}
+function over(){app.innerHTML=hud()+'<div class="card"><div class="big">🌧️</div><h1>Nyawa habis</h1><p style="text-align:center;font-size:18px">Kamu jatuh, '+P.name+", tapi penjelajah hebat tidak menyerah! Poin yang sudah kamu kumpulkan tetap aman.</p>"+'<button class="go" onclick="start('+cur.id+')">Coba lagi pos ini ➜</button><button class="op" onclick="menu()">🗺️ Kembali ke peta</button></div>'}
+P.name?menu():intro();
+</script></body></html>
